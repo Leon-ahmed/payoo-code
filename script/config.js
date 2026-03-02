@@ -18,8 +18,8 @@ const getAPIUrl = () => {
     return 'http://localhost:5000/api';
   }
   
-  // In production, use the backend URL (update this with your Render URL)
-  return 'https://payoo-api.onrender.com/api';
+  // In production, use the Railway backend URL
+  return 'https://payoo-code-production.up.railway.app/api';
 };
 
 // Export for use in modules or inline scripts

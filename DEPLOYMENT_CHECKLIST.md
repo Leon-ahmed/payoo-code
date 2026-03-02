@@ -6,8 +6,8 @@ Your project is now ready for deployment! Here's what to do:
 
 ### ✅ Already Completed
 - [x] Frontend configured with dynamic API URL
-- [x] Backend ready for PlanetScale
-- [x] Database schema created
+- [x] Backend supports both MySQL and PostgreSQL
+- [x] Database schemas created (MySQL + PostgreSQL)
 - [x] Environment files prepared
 - [x] CORS enabled for all origins
 
@@ -29,23 +29,44 @@ git branch -M main
 git push -u origin main
 ```
 
-#### Step 3: Setup PlanetScale Database
-1. Go to [PlanetScale.com](https://www.planetscale.com)
+#### Step 3: Setup Database (Choose ONE option)
+
+**Option A: Supabase (PostgreSQL) - RECOMMENDED** ✅
+1. Go to [Supabase.com](https://supabase.com)
 2. Sign up with GitHub
-3. Create database: `payoo_db`
-4. Import schema from `backend/schema.sql`
-5. Get connection string (looks like: `mysql://user:pass@host/payoo_db`)
+3. Create new project: `payoo-db`
+4. Get connection string: Settings → Database → Connection String → URI tab
+5. Run PostgreSQL schema from `FREE_DATABASE_OPTIONS.md`
+
+**Option B: Railway (MySQL/PostgreSQL)**
+1. Go to [Railway.app](https://railway.app)
+2. Sign up with GitHub
+3. New Project → Add MySQL
+4. In backend service variables, use: `DATABASE_URL = ${{ MySQL.MYSQL_URL }}`
+5. Import `backend/schema.sql` using Railway's Data tab
+
+   📖 **Railway Guide:** See `RAILWAY_DEPLOYMENT.md` for complete Railway setup!
+
+**Option C: Clever Cloud (MySQL)**
+1. Go to [Clever-Cloud.com](https://www.clever-cloud.com)
+2. Create free account
+3. Create MySQL add-on
+4. Get connection credentials
+5. Import schema
+
+📖 **Detailed Instructions:** See `HOW_TO_GET_CONNECTION_STRING.md` for step-by-step guide with screenshots!
 
 #### Step 4: Deploy Backend on Render
 1. Go to [Render.com](https://render.com)
 2. Sign up with GitHub
 3. Create Web Service
 4. Connect to your GitHub repo
-5. Set start command: `node server.js`
-6. Add environment variable:
-   - `DATABASE_URL` = [your PlanetScale connection string]
-7. Deploy!
-8. Copy your Render URL (e.g., `https://payoo-api.onrender.com`)
+5. Set build command: `npm install`
+6. Set start command: `node server.js`
+7. Add environment variable:
+   - `DATABASE_URL` = [your database connection string from Step 3]
+8. Deploy!
+9. Copy your Render URL (e.g., `https://payoo-api.onrender.com`)
 
 #### Step 5: Update Frontend Config
 1. Open `script/config.js`
@@ -81,21 +102,21 @@ After all three are deployed:
 2. Register a new user
 3. Login
 4. Try Add Money and Cashout
-5. Check data in PlanetScale
+5. Check data in your database (Supabase/Railway/Clever Cloud)
 
 ## 💬 Support
 If you get stuck:
 1. Check `DEPLOYMENT_GUIDE.md` troubleshooting section
 2. Check browser console (F12) for errors
 3. Check Render logs (in Render dashboard)
-4. Check PlanetScale database (ensure tables exist)
+4. Check your database provider (ensure tables exist)
 
 ---
 
 **Total Cost: FREE** 🎉
-- Vercel: Free tier
-- Render: Free tier
-- PlanetScale: Free tier
+- Vercel: Free tier (static hosting)
+- Render: Free tier (backend)
+- Supabase/Railway/Clever Cloud: Free tier (database)
 - No credit card required!
 
 Good luck deploying! 🚀

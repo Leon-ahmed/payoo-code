@@ -1,96 +1,127 @@
-# Complete Deployment Guide - Vercel + Render + PlanetScale
+# Complete Deployment Guide - Vercel + Render + Free Database
 
 ## Overview
 - **Frontend:** Vercel (https://payoo.vercel.app)
 - **Backend:** Render (https://payoo-api.onrender.com)
-- **Database:** PlanetScale (MySQL)
+- **Database:** Supabase PostgreSQL (or Railway MySQL)
 
 ---
 
-## 📦 Part 1: Setup PlanetScale (Database)
+## 📦 Part 1: Setup Database (Choose Supabase - Recommended)
 
-### Step 1: Create PlanetScale Account
-1. Go to [PlanetScale.com](https://www.planetscale.com)
-2. Click "Sign up" → Create free account
-3. Verify your email
+## 📦 Part 1: Setup Database (Choose Supabase - Recommended)
+
+### Step 1: Create Supabase Account
+1. Go to [Supabase.com](https://www.supabase.com)
+2. Click "Start your project" → Sign up with GitHub
+3. Authorize Supabase
 
 ### Step 2: Create Database
-1. Click "Create a new database"
-2. Name: `payoo_db`
-3. Region: Choose closest to you
-4. Click "Create database"
+1. Click "New project"
+2. Choose your organization (or create new)
+3. Project settings:
+   - **Name:** `payoo-db`
+   - **Database Password:** Create a strong password (SAVE THIS!)
+   - **Region:** Choose closest to you
+4. Click "Create new project" (takes ~2 minutes)
 
 ### Step 3: Get Connection String
-1. Go to your database
-2. Click "Connect" button
-3. Select "Connect with:" → "NodeJS"
-4. Copy the connection string (it looks like):
+1. Go to Project Settings (⚙️ icon)
+2. Go to "Database" section
+3. Scroll to "Connection string"
+4. Select "URI" tab
+5. Copy the connection string - it looks like:
    ```
-   mysql://xxxxxx:xxxxxx@aws.planet.scale.com/payoo_db?sslaccept=strict
+   postgresql://postgres:[YOUR-PASSWORD]@db.xxxxxx.supabase.co:5432/postgres
    ```
+6. Replace `[YOUR-PASSWORD]` with your actual password
 
-### Step 4: Import Database Schema
-1. Click "Branches" → Go to "main" branch
-2. Click "Import SQL"
-3. Copy the entire contents of `backend/schema.sql`
-4. Paste into the import dialog
-5. Execute
+### Step 4: Import Database Schema (PostgreSQL version)
+1. Click "SQL Editor" in the left sidebar
+2. Click "New query"
+3. Copy and paste this PostgreSQL schema:
 
-**Verify:** You should see tables like `users`, `transactions`, `add_money`, `cashout`
+```sql
+-- Users table
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  mobile_number VARCHAR(20) UNIQUE NOT NULL,
+  pin VARCHAR(255) NOT NULL,
+  name VARCHAR(255),
+  balance DECIMAL(10, 2) DEFAULT 0.00,
+  status VARCHAR(20) DEFAULT 'active',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Transactions table
+CREATE TABLE IF NOT EXISTS transactions (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  transaction_type VARCHAR(20) NOT NULL,
+  amount DECIMAL(10, 2) NOT NULL,
+  description VARCHAR(255),
+  status VARCHAR(20) DEFAULT 'completed',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- Add Money History table
+CREATE TABLE IF NOT EXISTS add_money (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  amount DECIMAL(10, 2) NOT NULL,
+  agent_id INTEGER,
+  commission DECIMAL(10, 2),
+  status VARCHAR(20) DEFAULT 'pending',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- Cashout History table
+CREATE TABLE IF NOT EXISTS cashout (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  amount DECIMAL(10, 2) NOT NULL,
+  agent_id INTEGER,
+  commission DECIMAL(10, 2),
+  status VARCHAR(20) DEFAULT 'pending',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- Agents table (ATM machines)
+CREATE TABLE IF NOT EXISTS agents (
+  id SERIAL PRIMARY KEY,
+  agent_name VARCHAR(255) NOT NULL,
+  mobile_number VARCHAR(20) UNIQUE NOT NULL,
+  location VARCHAR(255),
+  balance DECIMAL(10, 2) DEFAULT 0.00,
+  status VARCHAR(20) DEFAULT 'active',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create indexes for better performance
+CREATE INDEX idx_user_mobile ON users(mobile_number);
+CREATE INDEX idx_transaction_user ON transactions(user_id);
+CREATE INDEX idx_addmoney_user ON add_money(user_id);
+CREATE INDEX idx_cashout_user ON cashout(user_id);
+```
+
+4. Click "Run" button
+5. You should see "Success. No rows returned"
+
+**Verify:** Go to "Table Editor" → You should see tables: users, transactions, add_money, cashout, agents
 
 ---
 
 ## 🚀 Part 2: Deploy Backend on Render
 
 ### Step 1: Prepare Backend
-1. Ensure `backend/.env` exists with:
-   ```env
-   DB_HOST=
-   DB_USER=
-   DB_PASSWORD=
-   DB_NAME=payoo_db
-   DB_PORT=3306
-   PORT=5000
-   ```
 
-2. Update your `backend/db.js` to support PlanetScale connection string:
+Your backend is already configured to work with both MySQL and PostgreSQL!
 
-```javascript
-const mysql = require('mysql2/promise');
-require('dotenv').config();
-
-// Support both individual params and full connection string
-let pool;
-
-if (process.env.DATABASE_URL) {
-  // For PlanetScale - parse connection string
-  const url = new URL(process.env.DATABASE_URL);
-  pool = mysql.createPool({
-    host: url.hostname,
-    user: url.username,
-    password: url.password,
-    database: url.pathname.slice(1),
-    ssl: 'amazon',
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0
-  });
-} else {
-  // For local development
-  pool = mysql.createPool({
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    port: process.env.DB_PORT,
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0
-  });
-}
-
-module.exports = pool;
-```
+The `backend/db.js` file automatically detects the database type from the connection string.
 
 ### Step 2: Push Code to GitHub
 1. If not done already, initialize git in your project:
@@ -127,18 +158,13 @@ module.exports = pool;
 5. **Add Environment Variables:**
    Click "Environment" and add:
    ```
-   DATABASE_URL = [paste PlanetScale connection string]
+   DATABASE_URL = [paste your Supabase connection string]
    PORT = 5000
+   NODE_ENV = production
    ```
 
 6. **CORS Configuration:**
-   Update `backend/server.js` to accept Vercel domain:
-   ```javascript
-   app.use(cors({
-     origin: ['http://localhost:3000', 'https://payoo.vercel.app'],
-     credentials: true
-   }));
-   ```
+   Your backend already has CORS enabled for all origins in `backend/server.js`
 
 7. Click "Deploy" → Wait for build to complete
 8. Copy your Render URL: `https://payoo-api.onrender.com`
@@ -210,7 +236,7 @@ Then commit and push. Vercel will auto-redeploy.
 2. Test registration: Use Postman or the app
 3. Test login with registered credentials
 4. Test Add Money and Cashout
-5. Verify data persists in PlanetScale database
+5. Verify data persists in Supabase database
 
 ### Test with Postman:
 - **Register:** POST `https://payoo-api.onrender.com/api/auth/register`
@@ -241,14 +267,14 @@ Then commit and push. Vercel will auto-redeploy.
 - Render free tier sleeps after 15 min inactivity - just reload
 
 ### Backend connection fails
-- Verify PlanetScale DATABASE_URL in Render environment
-- Check that schema.sql was imported correctly
-- Test connection: Go to PlanetScale → Your DB → Test connection
+- Verify Supabase DATABASE_URL in Render environment
+- Check that schema was imported correctly in SQL Editor
+- Test connection: Go to Supabase → Your project → Table Editor
 
 ### Database schema not found
-- Go to PlanetScale → Select database → Find branches
-- Make sure `main` branch has tables
-- Run schema.sql import again if needed
+- Go to Supabase → Your project → Table Editor
+- Make sure tables exist (users, transactions, etc.)
+- Re-run the PostgreSQL schema in SQL Editor if needed
 
 ### CORS errors
 - Add your Vercel domain to CORS in `backend/server.js`:
@@ -280,7 +306,7 @@ git push
 Render auto-deploys on push.
 
 ### To update database:
-Go to PlanetScale → Your DB → Execute new SQL
+Go to Supabase → Your project → SQL Editor → Execute new SQL
 
 ---
 
@@ -290,7 +316,7 @@ Go to PlanetScale → Your DB → Execute new SQL
 |---------|-----------|--------|
 | **Vercel** | ✅ Unlimited | Bandwidth: 100GB/month |
 | **Render** | ✅ Free instance | Sleeps after 15 min inactivity; 750 hours/month |
-| **PlanetScale** | ✅ Free tier | 10GB storage, 100 million reads/month |
+| **Supabase** | ✅ Free tier | 500MB database, unlimited requests |
 
 ---
 
@@ -299,7 +325,7 @@ Go to PlanetScale → Your DB → Execute new SQL
 Your app is now live with:
 - ✅ Frontend hosted on Vercel
 - ✅ Backend running on Render (Node.js/Express)
-- ✅ Database on PlanetScale (MySQL)
+- ✅ Database on Supabase (PostgreSQL)
 - ✅ All free, no credit card needed
 
 **Total cost: $0/month** 🎉

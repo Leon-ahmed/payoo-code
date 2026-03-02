@@ -1,0 +1,12 @@
+{
+  "name": "payoo-frontend",
+  "version": "1.0.0",
+  "description": "Payoo payment app frontend",
+  "private": true,
+  "scripts": {
+    "build": "echo 'No build step needed for static site'"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
